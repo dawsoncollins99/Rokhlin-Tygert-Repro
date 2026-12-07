@@ -34,12 +34,26 @@ def make_problem(m, n, rng):
       4. z: U times a complex Gaussian n-vector, scaled so ||z||^2 = 1 - 1e-6.
       5. b = 1e-3 w + z. Then ||b|| = 1 and the optimal residual is 1e-3 w.
     """
-    raise NotImplementedError
+    M_U = rng.standard_normal((m, n)) + 1j * rng.standard_normal((m, n))
+    U, _ = np.linalg.qr(M_U, mode="reduced")
+    M_V = rng.standard_normal((n, n)) + 1j * rng.standard_normal((n, n))
+    V, _ = np.linalg.qr(M_V, mode="reduced")
+    Sigma = np.diag(10 ** (-6 * np.arange(n) / (n - 1)))
+    A = U @ Sigma @ V.conj().T
+    w = rng.standard_normal(m) + 1j * rng.standard_normal(m)
+    w -= U @ (U.conj().T @ w)
+    w /= np.linalg.norm(w)
+    c = rng.standard_normal(n) + 1j * rng.standard_normal(n)
+    z = U @ c
+    z *= np.sqrt(1 - 1e-6) / np.linalg.norm(z)
+    b = 1e-3 * w + z
+    return A, b
+    
 
 
 def eps_rel(A, x, b):
     """Return (||A x - b|| - DELTA_MIN) / (KAPPA_A * DELTA_MIN), Eq. [38]."""
-    raise NotImplementedError
+    return (np.linalg.norm(A @ x - b) - DELTA_MIN) / (KAPPA_A * DELTA_MIN)
 
 
 # ----------------------------------------------------------------- the SRFT
@@ -178,4 +192,4 @@ def kappa_preconditioned(A, R, piv):
 def direct(A, b):
     """Classical solver for the t_0 column: pivoted Householder QR via
     lstsq(A, b, lapack_driver="gelsy"). Return x."""
-    raise NotImplementedError
+    return lstsq(A, b, lapack_driver="gelsy")[0]

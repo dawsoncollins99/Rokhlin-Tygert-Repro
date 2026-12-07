@@ -228,7 +228,7 @@ def cgls(A, b, R, piv, y0, n_iter=None, target=None, maxiter=200):
 
 # ------------------------------------------------------------ the algorithm
 
-def solve(A, b, l, p, n_iter=None, target=None):
+def solve(A, b, p, n_iter=None, target=None):
     """Steps 1-5 of the algorithm for one SRFT draw p (from draw_srft).
 
       1. Sketch [A b] in one pass with apply_srft; split it into E = T A and T b.

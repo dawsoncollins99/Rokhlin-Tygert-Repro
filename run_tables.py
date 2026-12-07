@@ -44,9 +44,9 @@ def run_row(m, n, l, target, rng):
       2. Time rtls.direct(A, b) once with time.perf_counter() -> t_direct.
       3. For each of N_TRIALS trials:
            p = rtls.draw_srft(m, l, rng)
-           tracking run: rtls.solve(A, b, l, p, target=target) -> i, eps, R, piv
+           tracking run: rtls.solve(A, b, p, target=target) -> i, eps, R, piv
            kappa = rtls.kappa_preconditioned(A, R, piv)
-           timing run:   rtls.solve(A, b, l, p, n_iter=i), timed with
+           timing run:   rtls.solve(A, b, p, n_iter=i), timed with
                          time.perf_counter()
       4. Return a dict with keys FIELDS: t_rand is the mean time over trials;
          kappa, iterations and eps_rel are the worst (largest) over trials;

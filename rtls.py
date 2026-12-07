@@ -242,7 +242,14 @@ def solve(A, b, p, n_iter=None, target=None):
     Pass the same p to the tracking run and the timing run so they use the
     same T. Returns (x, iterations, eps, R, piv).
     """
-    raise NotImplementedError
+    TAb = apply_srft(np.column_stack([A, b]), p)
+    E = TAb[:, :-1]
+    Tb = TAb[:, -1]
+    Q, R, piv = qr(E, mode="economic", pivoting=True)
+    y0 = Q.conj().T @ Tb
+    y, iterations, eps = cgls(A, b, R, piv, y0, n_iter=n_iter, target=target)
+    x = apply_Pinv(y, R, piv)
+    return x, iterations, eps, R, piv
 
 
 def kappa_preconditioned(A, R, piv):
@@ -252,7 +259,9 @@ def kappa_preconditioned(A, R, piv):
     R^T C^T = A[:, piv]^T), then return the ratio of its largest to smallest
     singular value (np.linalg.svd with compute_uv=False).
     """
-    raise NotImplementedError
+    C = solve_triangular(R, A[:, piv].T, lower=False, trans="T").T
+    sv = np.linalg.svd(C, compute_uv=False)
+    return sv[0] / sv[-1]
 
 
 def direct(A, b):

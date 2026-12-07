@@ -72,7 +72,16 @@ def draw_srft(m, l, rng):
 
     A unit-modulus number is exp(2 pi i u) with u uniform on [0, 1).
     """
-    raise NotImplementedError
+    random_dictionary = {}
+    random_dictionary["d"] = np.exp(2j * np.pi * rng.uniform(size=m))
+    random_dictionary["s"] = rng.choice(m, size=l, replace=False)
+    random_dictionary["zeta"] = np.exp(2j * np.pi * rng.uniform(size=m))
+    random_dictionary["zeta_t"] = np.exp(2j * np.pi * rng.uniform(size=m))
+    random_dictionary["perm"] = rng.permutation(m)
+    random_dictionary["perm_t"] = rng.permutation(m)
+    random_dictionary["theta"] = 2 * np.pi * rng.uniform(size=m-1)
+    random_dictionary["theta_t"] = 2 * np.pi * rng.uniform(size=m-1)
+    return random_dictionary
 
 
 @njit(cache=True)
@@ -89,7 +98,14 @@ def givens_chain(X, theta):
     Numba compiles this function: write it as plain for-loops over j and the
     columns (no slicing tricks). Modify X in place and return nothing.
     """
-    raise NotImplementedError
+    for j in range(X.shape[0] - 2, -1, -1): 
+        c = np.cos(theta[j])
+        s = np.sin(theta[j])
+        for col in range(X.shape[1]):
+            xj = X[j, col]
+            xj1 = X[j + 1, col]
+            X[j, col] = c * xj + s * xj1
+            X[j + 1, col] = -s * xj + c * xj1
 
 
 def apply_H(X, p):
@@ -102,7 +118,14 @@ def apply_H(X, p):
       then Z, Pi and Theta the same way with p["zeta"], p["perm"], p["theta"].
     X may be overwritten.
     """
-    raise NotImplementedError
+    X *= p["zeta_t"][:, np.newaxis]
+    X[:] = X[p["perm_t"], :]
+    givens_chain(X, p["theta_t"])
+    X *= p["zeta"][:, np.newaxis]
+    X[:] = X[p["perm"], :]
+    givens_chain(X, p["theta"])
+
+    return X
 
 
 def apply_srft(X, p):
@@ -115,7 +138,10 @@ def apply_srft(X, p):
 
     To sketch A and b in one pass, call this on np.column_stack([A, b]).
     """
-    raise NotImplementedError
+    X = apply_H(X, p)
+    X *= p["d"][:, np.newaxis]
+    X = np.fft.fft(X, axis=0, norm="ortho")
+    return X[p["s"], :]
 
 
 # ------------------------------------------------------ preconditioned CGLS
@@ -126,7 +152,10 @@ def apply_Pinv(v, R, piv):
     P^{-1} = Pi^{-1} R^{-1}: solve R w = v (solve_triangular), then put w
     back in the original order, x[piv] = w.
     """
-    raise NotImplementedError
+    w = solve_triangular(R, v, lower=False)
+    x = np.empty_like(w)
+    x[piv] = w
+    return x
 
 
 def apply_PinvH(u, R, piv):
@@ -135,7 +164,9 @@ def apply_PinvH(u, R, piv):
     Reorder first, u[piv], then solve R^* z = u[piv]
     (solve_triangular with trans="C").
     """
-    raise NotImplementedError
+    u_piv = u[piv]
+    z = solve_triangular(R, u_piv, lower=False, trans="C")
+    return z
 
 
 def cgls(A, b, R, piv, y0, n_iter=None, target=None, maxiter=200):
@@ -157,7 +188,42 @@ def cgls(A, b, R, piv, y0, n_iter=None, target=None, maxiter=200):
     Returns (y, iterations, eps): eps is the last eps_rel in tracking mode and
     None in timing mode.
     """
-    raise NotImplementedError
+    y = y0.copy()
+    r = b - A @ apply_Pinv(y, R, piv)
+    s = apply_PinvH(np.conj(A.T @ np.conj(r)), R, piv)
+    p = s.copy()
+    gamma = np.vdot(s, s).real
+    eps = None
+
+    if n_iter is not None:
+        # Timing mode: exactly n_iter iterations, no extra work.
+        for k in range(n_iter):
+            q = A @ apply_Pinv(p, R, piv)
+            alpha = gamma / np.vdot(q, q).real
+            y += alpha * p
+            r -= alpha * q
+            s = apply_PinvH(np.conj(A.T @ np.conj(r)), R, piv)
+            gamma_new = np.vdot(s, s).real
+            p = s + (gamma_new / gamma) * p
+            gamma = gamma_new
+    else:
+        for k in range(maxiter):
+            q = A @ apply_Pinv(p, R, piv)
+            alpha = gamma / np.vdot(q, q).real
+            y += alpha * p
+            r -= alpha * q
+            x = apply_Pinv(y, R, piv)
+            eps = eps_rel(A, x, b)
+            if eps <= target:
+                break
+            s = apply_PinvH(np.conj(A.T @ np.conj(r)), R, piv)
+            gamma_new = np.vdot(s, s).real
+            p = s + (gamma_new / gamma) * p
+            gamma = gamma_new
+
+    return y, k + 1, eps
+
+    
 
 
 # ------------------------------------------------------------ the algorithm

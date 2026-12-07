@@ -1,0 +1,4 @@
+# Pin these to the versions you actually use (pip freeze shows them).
+numpy
+scipy
+numba

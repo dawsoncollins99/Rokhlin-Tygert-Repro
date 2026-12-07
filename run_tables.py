@@ -1,0 +1,72 @@
+"""Reproduce Tables 1-4 of Rokhlin & Tygert (PNAS 2008).
+
+Usage:  python run_tables.py
+Writes results/tables_1_2.csv and results/tables_3_4.csv.
+
+Every function below is a stub: its docstring says what to implement.
+"""
+
+# TODO: set the OMP_NUM_THREADS environment variable to "1" here, BEFORE
+# numpy is imported, so every run is single-threaded like the paper's.
+
+import csv
+import time
+
+import numpy as np
+
+import rtls
+
+N_TRIALS = 10
+SEED = 0
+
+# Tables 1 and 2: m fixed, n varies, l = 4n, target eps_rel <= 0.5e-14
+TABLES_1_2 = [(32768, n, 4 * n) for n in (64, 128, 256, 512)]
+TARGET_1_2 = 0.5e-14
+
+# Tables 3 and 4: n = 256, m varies, l = 1024, target eps_rel <= 0.5e-10
+TABLES_3_4 = [(m, 256, 1024) for m in (2048, 4096, 8192, 16384, 32768, 65536)]
+TARGET_3_4 = 0.5e-10
+
+FIELDS = ["m", "n", "l", "t_direct", "t_rand", "speedup",
+          "kappa", "iterations", "eps_rel"]
+
+
+def warm_up():
+    """Make Numba compile rtls.givens_chain before anything is timed:
+    call it once on a tiny complex array."""
+    raise NotImplementedError
+
+
+def run_row(m, n, l, target, rng):
+    """Compute one row of the paper's tables.
+
+      1. A, b = rtls.make_problem(m, n, rng), the same A and b for every trial.
+      2. Time rtls.direct(A, b) once with time.perf_counter() -> t_direct.
+      3. For each of N_TRIALS trials:
+           p = rtls.draw_srft(m, l, rng)
+           tracking run: rtls.solve(A, b, l, p, target=target) -> i, eps, R, piv
+           kappa = rtls.kappa_preconditioned(A, R, piv)
+           timing run:   rtls.solve(A, b, l, p, n_iter=i), timed with
+                         time.perf_counter()
+      4. Return a dict with keys FIELDS: t_rand is the mean time over trials;
+         kappa, iterations and eps_rel are the worst (largest) over trials;
+         speedup = t_direct / t_rand.
+    """
+    raise NotImplementedError
+
+
+def write_csv(path, rows):
+    """Write rows (dicts with keys FIELDS) to path with csv.DictWriter,
+    creating the results/ folder if needed, and print them."""
+    raise NotImplementedError
+
+
+def main():
+    """Warm up Numba, run every row of TABLES_1_2 and TABLES_3_4 with
+    rng = np.random.default_rng(SEED), and write results/tables_1_2.csv and
+    results/tables_3_4.csv."""
+    raise NotImplementedError
+
+
+if __name__ == "__main__":
+    main()

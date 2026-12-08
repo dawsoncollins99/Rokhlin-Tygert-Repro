@@ -12,6 +12,10 @@ Every function below is a stub: its docstring says what to implement.
 import csv
 import time
 
+import os
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
 import numpy as np
 
 import rtls
@@ -34,7 +38,9 @@ FIELDS = ["m", "n", "l", "t_direct", "t_rand", "speedup",
 def warm_up():
     """Make Numba compile rtls.givens_chain before anything is timed:
     call it once on a tiny complex array."""
-    raise NotImplementedError
+    X = np.zeros((2, 1), dtype=complex)
+    theta = np.zeros(1)
+    rtls.givens_chain(X, theta)
 
 
 def run_row(m, n, l, target, rng):
@@ -52,7 +58,24 @@ def run_row(m, n, l, target, rng):
          kappa, iterations and eps_rel are the worst (largest) over trials;
          speedup = t_direct / t_rand.
     """
-    raise NotImplementedError
+    A, b = rtls.make_problem(m, n, rng)
+    t_direct_start = time.perf_counter()
+    rtls.direct(A, b)
+    t_direct = time.perf_counter() - t_direct_start
+    times, kappas, iters, epss = [], [], [], []
+    for trial in range(N_TRIALS):
+        p = rtls.draw_srft(m, l, rng)
+        _, i, eps, R, piv = rtls.solve(A, b, p, target=target)
+        kappas.append(rtls.kappa_preconditioned(A, R, piv))
+        iters.append(i)
+        epss.append(eps)
+        t_start = time.perf_counter()
+        rtls.solve(A, b, p, n_iter=i)
+        times.append(time.perf_counter() - t_start)
+    t_rand = np.mean(times)
+    return dict(m=m, n=n, l=l, t_direct=t_direct, t_rand=t_rand,
+                speedup=t_direct / t_rand, kappa=max(kappas),
+                iterations=max(iters), eps_rel=max(epss))
 
 
 def write_csv(path, rows):

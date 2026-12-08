@@ -20,7 +20,7 @@ import numpy as np
 
 import rtls
 
-N_TRIALS = 10
+N_TRIALS = 1
 SEED = 0
 
 # Tables 1 and 2: m fixed, n varies, l = 4n, target eps_rel <= 0.5e-14

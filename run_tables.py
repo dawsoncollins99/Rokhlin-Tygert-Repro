@@ -35,14 +35,6 @@ FIELDS = ["m", "n", "l", "t_direct", "t_rand", "speedup",
           "kappa", "iterations", "eps_rel"]
 
 
-def warm_up():
-    """Make Numba compile rtls.givens_chain before anything is timed:
-    call it once on a tiny complex array."""
-    X = np.zeros((2, 1), dtype=complex)
-    theta = np.zeros(1)
-    rtls.givens_chain(X, theta)
-
-
 def run_row(m, n, l, target, rng):
     """Compute one row of the paper's tables.
 
@@ -85,7 +77,7 @@ def write_csv(path, rows):
 
 
 def main():
-    """Warm up Numba, run every row of TABLES_1_2 and TABLES_3_4 with
+    """Run every row of TABLES_1_2 and TABLES_3_4 with
     rng = np.random.default_rng(SEED), and write results/tables_1_2.csv and
     results/tables_3_4.csv."""
     raise NotImplementedError

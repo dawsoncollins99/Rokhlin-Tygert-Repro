@@ -34,6 +34,9 @@ TARGET_3_4 = 0.5e-10
 FIELDS = ["m", "n", "l", "t_direct", "t_rand", "speedup",
           "kappa", "iterations", "eps_rel"]
 
+# results/ sits next to this script, so the command works from any folder
+RESULTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
+
 
 def run_row(m, n, l, target, rng):
     """Compute one row of the paper's tables.
@@ -65,14 +68,16 @@ def run_row(m, n, l, target, rng):
         rtls.solve(A, b, p, n_iter=i)
         times.append(time.perf_counter() - t_start)
     t_rand = np.mean(times)
-    return dict(m=m, n=n, l=l, t_direct=t_direct, t_rand=t_rand,
-                speedup=t_direct / t_rand, kappa=max(kappas),
-                iterations=max(iters), eps_rel=max(epss))
+    row = dict(m=m, n=n, l=l, t_direct=t_direct, t_rand=t_rand,
+               speedup=t_direct / t_rand, kappa=max(kappas),
+               iterations=max(iters), eps_rel=max(epss))
+    print(row, flush=True)
+    return row
 
 
 def write_csv(path, rows):
     """Write rows (dicts with keys FIELDS) to path with csv.DictWriter,
-    creating the results/ folder if needed, and print them."""
+    creating the results/ folder if needed."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=FIELDS)
@@ -87,9 +92,9 @@ def main():
     results/tables_3_4.csv."""
     rng = np.random.default_rng(SEED)
     rows_1_2 = [run_row(m, n, l, TARGET_1_2, rng) for m, n, l in TABLES_1_2]
-    write_csv("results/tables_1_2.csv", rows_1_2)
+    write_csv(os.path.join(RESULTS_DIR, "tables_1_2.csv"), rows_1_2)
     rows_3_4 = [run_row(m, n, l, TARGET_3_4, rng) for m, n, l in TABLES_3_4]
-    write_csv("results/tables_3_4.csv", rows_3_4)
+    write_csv(os.path.join(RESULTS_DIR, "tables_3_4.csv"), rows_3_4)
 
 
 if __name__ == "__main__":

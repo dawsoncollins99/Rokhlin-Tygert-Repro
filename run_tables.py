@@ -73,14 +73,23 @@ def run_row(m, n, l, target, rng):
 def write_csv(path, rows):
     """Write rows (dicts with keys FIELDS) to path with csv.DictWriter,
     creating the results/ folder if needed, and print them."""
-    raise NotImplementedError
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=FIELDS)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow(row)
 
 
 def main():
     """Run every row of TABLES_1_2 and TABLES_3_4 with
     rng = np.random.default_rng(SEED), and write results/tables_1_2.csv and
     results/tables_3_4.csv."""
-    raise NotImplementedError
+    rng = np.random.default_rng(SEED)
+    rows_1_2 = [run_row(m, n, l, TARGET_1_2, rng) for m, n, l in TABLES_1_2]
+    write_csv("results/tables_1_2.csv", rows_1_2)
+    rows_3_4 = [run_row(m, n, l, TARGET_3_4, rng) for m, n, l in TABLES_3_4]
+    write_csv("results/tables_3_4.csv", rows_3_4)
 
 
 if __name__ == "__main__":

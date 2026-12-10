@@ -3,8 +3,6 @@
 Notation follows the paper: A is m x n with m >= n, T is the l x m SRFT,
 E = T A is the sketch, and P = R Pi is the preconditioner from the pivoted
 QR factorization of E.
-
-Every function below is a stub: its docstring says what to implement.
 """
 
 import numpy as np

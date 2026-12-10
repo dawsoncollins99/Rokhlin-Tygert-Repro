@@ -2,17 +2,13 @@
 
 Usage:  python run_tables.py
 Writes results/tables_1_2.csv and results/tables_3_4.csv.
-
-Every function below is a stub: its docstring says what to implement.
 """
 
-# TODO: set the OMP_NUM_THREADS environment variable to "1" here, BEFORE
-# numpy is imported, so every run is single-threaded like the paper's.
-
 import csv
+import os
 import time
 
-import os
+# Run single-threaded, like the paper. This must happen before numpy is imported.
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
